@@ -100,6 +100,7 @@ button, select { font: inherit; color: inherit; }
   font-weight: 800;
   line-height: 1.15;
   max-width: 26ch;
+  text-wrap: balance;
 }
 .choices { grid-area: choices; display: flex; flex-wrap: wrap; gap: 8px; }
 .choices:empty { display: none; }
@@ -108,13 +109,15 @@ button, select { font: inherit; color: inherit; }
 .table-menu { grid-area: menu; display: none; }
 
 /* ---------- Board figure with printed coordinates ---------- */
+.figure-slot { grid-area: figure; min-width: 0; min-height: 0; }
 .figure {
-  grid-area: figure;
+  /* Coordinate gutters in rem so they grow with the text when zoomed. */
+  --gutter-x: 1.25rem;
+  --gutter-y: 1.4rem;
   display: grid;
-  /* Small enough that both player rows stay on screen under the board. */
-  width: min(100%, max(300px, calc(100vh - 300px)));
-  grid-template-columns: 20px minmax(0, 1fr);
-  grid-template-rows: 22px auto;
+  width: 100%;
+  grid-template-columns: var(--gutter-x) minmax(0, 1fr);
+  grid-template-rows: var(--gutter-y) auto;
   margin-top: 6px;
 }
 .cols, .rows { color: var(--muted); font-size: 0.85rem; font-weight: 800; }
@@ -238,6 +241,8 @@ button, select { font: inherit; color: inherit; }
 .side-bones .new { animation: bone-pop 360ms var(--ease-out) both; }
 .side-choices { grid-area: choices; display: flex; flex-wrap: wrap; gap: 8px; }
 .side-choices:empty { display: none; }
+/* While choosing a line the pick buttons are moot; give their room to the board. */
+.side:has(.side-choices:not(:empty)) .side-picks { display: none; }
 /* Line options arrive with a short stagger so the new decision reads as new. */
 .choices button, .side-choices button {
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), box-shadow 120ms var(--ease-out);
@@ -253,6 +258,7 @@ button, select { font: inherit; color: inherit; }
 .sheet summary { font-weight: 900; font-size: 1.05rem; cursor: pointer; padding: 4px 0 8px; }
 .sheet ol { margin: 0; padding-left: 1.7em; max-height: 72vh; overflow: auto; font-size: 0.92rem; }
 .sheet li { margin-bottom: 7px; }
+.sheet ol:empty::before { content: 'No moves yet.'; display: block; margin-left: -1.7em; color: var(--muted); }
 .sheet li small { display: block; color: var(--muted); }
 
 /* ---------- Effects and bot cursor ---------- */
@@ -300,11 +306,23 @@ button, select { font: inherit; color: inherit; }
   100% { transform: scale(1); }
 }
 
+/* ---------- Wide screens: the page fits the window ---------- */
+@media (min-width: 900px) {
+  .play {
+    min-height: calc(100dvh - 150px);
+    grid-template-rows: auto auto minmax(340px, 1fr) auto auto;
+    align-content: stretch;
+  }
+  /* The board takes whatever height the headline, choices and both ledger rows
+     leave, down to a playable floor; only then does the page scroll. */
+  .figure-slot { container-type: size; }
+  .figure { width: calc(min(100cqw - var(--gutter-x), 100cqh - var(--gutter-y) - 14px) + var(--gutter-x)); }
+}
+
 /* ---------- Narrow screens ---------- */
 @media (max-width: 899px) {
   .main { grid-template-columns: 1fr; gap: 20px; }
   .play { max-width: none; }
-  .figure { width: 100%; }
   .sheet { border-left: none; padding-left: 0; border-top: 3px dashed var(--line); padding-top: 8px; }
   .sheet ol { max-height: 40vh; }
 }
@@ -312,7 +330,7 @@ button, select { font: inherit; color: inherit; }
   .shell { padding: 10px 16px 40px; }
   .logo { font-size: 1.7rem; }
   .nav button, .nav select { padding: 6px 10px; }
-  .figure { grid-template-columns: 14px minmax(0, 1fr); grid-template-rows: 18px auto; }
+  .figure { --gutter-x: 0.9rem; --gutter-y: 1.15rem; }
   .cols { padding: 0 12px; gap: 3px; }
   .rows { padding: 12px 0; gap: 3px; }
   .cols, .rows { font-size: 0.75rem; }
@@ -321,6 +339,10 @@ button, select { font: inherit; color: inherit; }
   .cell { border-radius: 8px; }
   .side { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who who' 'picks bones' 'choices choices'; }
   .side-bones svg { width: 14px; height: 7px; }
+}
+/* Below ~380px the pick buttons and a single row of 8 bones don't fit side by side. */
+@media (max-width: 400px) {
+  .side-bones { display: grid; grid-template-columns: repeat(4, auto); gap: 3px; }
 }
 
 /* ---------- Tabletop: phone flat on the table, one player at each end ---------- */
@@ -339,13 +361,11 @@ body:has(.tabletop) { overflow: hidden; }
 .tabletop .side[data-player='1'] { transform: rotate(180deg); }
 .tabletop .side { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who who' 'picks bones' 'choices choices'; }
 .tabletop .side-status { font-size: 1.05rem; }
-.tabletop .figure {
-  display: block;
-  align-self: center;
-  justify-self: center;
-  width: min(100%, calc(100dvh - 300px));
-  margin: 0;
-}
+.tabletop .side-choices { gap: 6px; }
+.tabletop .side-choices button { padding: 4px 10px; font-size: 0.85rem; }
+/* The board fills the space between the panels, whatever the panels hold. */
+.tabletop .figure-slot { container-type: size; display: grid; place-items: center; align-self: stretch; justify-self: stretch; }
+.tabletop .figure { display: block; width: min(100cqw, calc(100cqh - 8px)); margin: 0; }
 .tabletop .cols, .tabletop .rows { display: none; }
 .tabletop .table-menu { display: flex; justify-content: center; gap: 14px; }
 .tabletop .table-menu button { width: 40px; height: 40px; padding: 0; font-size: 1.1rem; }
@@ -361,7 +381,6 @@ body:has(.tabletop) { overflow: hidden; }
   .tabletop .side { writing-mode: vertical-rl; max-height: 100%; }
   .tabletop .side[data-player='1'] { transform: none; }
   .tabletop .side[data-player='0'] { transform: rotate(180deg); }
-  .tabletop .figure { width: min(calc(100dvh - 16px), calc(100vw - 320px)); }
   .tabletop .table-menu { flex-direction: column; }
 }
 

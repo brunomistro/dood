@@ -42,10 +42,12 @@ const TEMPLATE = `
         <h2 class="headline" data-slot="status" role="status" aria-live="polite"></h2>
         <div class="choices" data-slot="choices"></div>
         <section class="side" data-slot="side-1"></section>
-        <div class="figure">
-          <div class="cols" aria-hidden="true">${'ABCDEF'.split('').map((c) => `<span>${c}</span>`).join('')}</div>
-          <div class="rows" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map((r) => `<span>${r}</span>`).join('')}</div>
-          <div class="fence"><div class="board" data-slot="board"></div></div>
+        <div class="figure-slot">
+          <div class="figure">
+            <div class="cols" aria-hidden="true">${'ABCDEF'.split('').map((c) => `<span>${c}</span>`).join('')}</div>
+            <div class="rows" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map((r) => `<span>${r}</span>`).join('')}</div>
+            <div class="fence"><div class="board" data-slot="board"></div></div>
+          </div>
         </div>
         <div class="table-menu" aria-label="Tabletop controls">
           <button type="button" data-slot="tt-undo" aria-label="Undo">↶</button>
