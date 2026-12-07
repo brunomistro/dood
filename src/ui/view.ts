@@ -34,7 +34,7 @@ const TEMPLATE = `
         <button type="button" data-slot="new-game">New game</button>
         <button type="button" data-slot="undo">Undo</button>
         <button type="button" class="tabletop-toggle" data-slot="tabletop" aria-pressed="false"
-          title="Lay the phone flat between two players">Tabletop</button>
+          title="Lay the screen flat between two players">Tabletop</button>
       </nav>
     </header>
     <main class="main">
