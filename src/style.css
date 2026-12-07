@@ -1,0 +1,194 @@
+/* Placeholder styling. Swap tokens / piece rules when the art is ready. */
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --text: #1f1f1f;
+  --muted: #6b6b6b;
+  --border: #d8d4cb;
+  --cell: #ebe7dd;
+  --cell-alt: #e3dfd3;
+  --accent: #d97706;
+  --p0: #e07a1f;
+  --p0-ink: #ffffff;
+  --p1: #2f6fd1;
+  --p1-ink: #ffffff;
+  --highlight: #facc15;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17181a;
+    --surface: #222327;
+    --text: #ececec;
+    --muted: #a0a0a0;
+    --border: #3a3b40;
+    --cell: #2b2c31;
+    --cell-alt: #26272b;
+    --p0: #f08a2c;
+    --p1: #4d87e6;
+    --highlight: #eab308;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+button, select { font: inherit; color: inherit; }
+button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+select { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; }
+
+#app { max-width: 1000px; margin: 0 auto; padding: 12px 16px 40px; }
+
+.topbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.title { margin: 0; font-size: 1.6rem; letter-spacing: 0.02em; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls label { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 480px) 1fr;
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+.center { grid-column: 2; }
+#side-0 { grid-column: 1; grid-row: 1; }
+#side-1 { grid-column: 3; grid-row: 1; }
+
+.side {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.side h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.side[data-player='0'].active { border-color: var(--p0); }
+.side[data-player='1'].active { border-color: var(--p1); }
+.supply { display: flex; align-items: center; gap: 10px; text-align: left; }
+.supply .piece { flex-shrink: 0; }
+.supply .piece.dog { width: 32px; height: 32px; font-size: 0.9rem; }
+.supply .piece.pup { width: 24px; height: 24px; margin: 4px; font-size: 0.8rem; }
+.supply[aria-pressed='true'] { outline: 3px solid var(--highlight); outline-offset: 1px; }
+.thinking { margin: 0; color: var(--muted); font-style: italic; }
+
+.status { min-height: 1.5em; margin: 0 0 8px; font-weight: 600; text-align: center; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.choices:empty { display: none; }
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  aspect-ratio: 1;
+  width: 100%;
+}
+.cell {
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: var(--cell);
+  display: grid;
+  place-items: center;
+  cursor: default;
+  position: relative;
+}
+.cell:nth-child(even) { background: var(--cell-alt); }
+.board .cell:nth-child(12n + 7),
+.board .cell:nth-child(12n + 9),
+.board .cell:nth-child(12n + 11) { background: var(--cell-alt); }
+.board .cell:nth-child(12n + 8),
+.board .cell:nth-child(12n + 10),
+.board .cell:nth-child(12n + 12) { background: var(--cell); }
+.cell.clickable { cursor: pointer; }
+.cell.clickable:hover { box-shadow: inset 0 0 0 3px var(--highlight); }
+.cell.last-placed { box-shadow: inset 0 0 0 3px var(--muted); }
+.cell.option { box-shadow: inset 0 0 0 3px var(--highlight); }
+.cell.hover-line, .cell.win { background: var(--highlight) !important; }
+
+.piece {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 700;
+  user-select: none;
+}
+.piece.pup { width: 52%; height: 52%; font-size: clamp(0.7rem, 2.5vw, 1rem); }
+.piece.dog { width: 80%; height: 80%; font-size: clamp(0.9rem, 3.5vw, 1.4rem); }
+.piece.p0 { background: var(--p0); color: var(--p0-ink); }
+.piece.p1 { background: var(--p1); color: var(--p1-ink); }
+.cell.nudged .piece { animation: nudge 0.25s ease-out; }
+@keyframes nudge { from { transform: scale(0.85); } to { transform: scale(1); } }
+
+.log-box { margin-top: 20px; color: var(--muted); }
+.log { font-size: 0.9rem; white-space: pre-wrap; }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr 1fr; }
+  .center { grid-column: 1 / -1; grid-row: 2; }
+  #side-0 { grid-column: 1; grid-row: 1; }
+  #side-1 { grid-column: 2; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell.nudged .piece { animation: none; }
+}
+
+/* Bot cursor: a pointer that wobbles and wanders while the bot "thinks". */
+.board { position: relative; }
+.bot-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s;
+}
+.bot-cursor.visible { opacity: 1; }
+.bot-cursor-icon {
+  display: block;
+  transform-origin: 4px 3px;
+  animation: cursor-wave 0.45s ease-in-out infinite alternate;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+.bot-cursor path { fill: var(--p1); stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.bot-cursor[data-player='0'] path { fill: var(--p0); }
+.bot-cursor.tapping .bot-cursor-icon { animation: cursor-tap 0.2s ease-in 0.45s both; }
+@keyframes cursor-wave {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(10deg); }
+}
+@keyframes cursor-tap {
+  50% { transform: scale(0.75); }
+  100% { transform: scale(1); }
+}
+.thinking::after { content: ''; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots {
+  0% { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75% { content: '...'; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bot-cursor { transition: opacity 0.25s; }
+  .bot-cursor-icon, .bot-cursor.tapping .bot-cursor-icon, .thinking::after { animation: none; }
+}
