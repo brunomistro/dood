@@ -20,6 +20,12 @@ export interface Motion {
   win(ctx: FxContext, cells: readonly number[], winner: Player): Promise<void>;
 }
 
+/** Easing tokens, mirrored as --ease-* in style.css. */
+export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+export const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+/** easeOutBack: a small overshoot, kept for the "boop" itself. */
+export const EASE_OUT_BACK = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+
 /** Playful, bouncy motion: pieces drop in with a squash, hop when nudged, leap home when scored. */
 export const motion: Motion = {
   place: (_ctx, el) =>
@@ -32,7 +38,7 @@ export const motion: Motion = {
           { transform: 'translateY(-8%) scale(0.94, 1.06)', offset: 0.78 },
           { transform: 'none' },
         ],
-        { duration: 460, easing: 'ease-out' },
+        { duration: 320, easing: EASE_OUT },
       ),
     ),
 
@@ -51,7 +57,7 @@ export const motion: Motion = {
             { transform: 'translate(0,0) scale(0.4)', opacity: 0.9 },
             { transform: `translate(${Math.cos(a) * size * 0.8}px, ${Math.sin(a) * size * 0.8}px) scale(1)`, opacity: 0 },
           ],
-          { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' },
+          { duration: 360, easing: EASE_OUT },
         ),
       );
     });
@@ -59,8 +65,8 @@ export const motion: Motion = {
       removeAfter(
         ring,
         play(ring, [{ transform: 'scale(0.4)', opacity: 0.6 }, { transform: 'scale(2.6)', opacity: 0 }], {
-          duration: 420,
-          easing: 'ease-out',
+          duration: 360,
+          easing: EASE_OUT,
         }),
       ),
       ...puffs,
@@ -76,7 +82,7 @@ export const motion: Motion = {
           { transform: `translate(${dx * 0.5}px, ${dy * 0.5}px) translateY(-14%) rotate(${dx > 0 ? -8 : 8}deg)`, offset: 0.45 },
           { transform: 'none' },
         ],
-        { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' },
+        { duration: 360, easing: EASE_OUT_BACK },
       ),
     ),
 
@@ -89,7 +95,7 @@ export const motion: Motion = {
         { transform: `translate(${dc * s * 0.9}px, ${dr * s * 0.9 - s * 0.5}px) rotate(${dc * 25 || 20}deg)`, opacity: 1, offset: 0.35 },
         { transform: `translate(${dc * s * 1.6}px, ${dr * s + s * 2.2}px) rotate(${dc * 120 || 90}deg) scale(0.7)`, opacity: 0 },
       ],
-      { duration: 720, easing: 'cubic-bezier(.3,0,.7,1)' },
+      { duration: 600, easing: EASE_IN_OUT },
     );
   },
 
@@ -98,9 +104,9 @@ export const motion: Motion = {
     await Promise.all(
       ghosts.map((g, i) =>
         play(g, [{ transform: 'none' }, { transform: 'translateY(-30%) scale(1.15)' }, { transform: 'none' }], {
-          duration: 320,
-          delay: i * 80,
-          easing: 'ease-out',
+          duration: 280,
+          delay: i * 60,
+          easing: EASE_OUT,
         }),
       ),
     );
@@ -115,7 +121,7 @@ export const motion: Motion = {
             { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 80}px) rotate(180deg) scale(0.9)`, opacity: 1, offset: 0.5 },
             { transform: `translate(${dx}px, ${dy}px) rotate(360deg) scale(0.4)`, opacity: 0 },
           ],
-          { duration: 620, delay: i * 70, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' },
+          { duration: 560, delay: i * 60, easing: EASE_IN_OUT, fill: 'forwards' },
         );
       }),
     );
@@ -130,7 +136,7 @@ export const motion: Motion = {
             duration: 380,
             delay: i * 90,
             iterations: 3,
-            easing: 'ease-in-out',
+            easing: EASE_IN_OUT,
           })
         : Promise.resolve();
     });
@@ -148,10 +154,33 @@ export const motion: Motion = {
             { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d - size}px) rotate(${Math.random() * 720}deg)`, opacity: 1, offset: 0.6 },
             { transform: `translate(${Math.cos(a) * d * 1.1}px, ${Math.sin(a) * d + size * 1.5}px) rotate(${Math.random() * 900}deg)`, opacity: 0 },
           ],
-          { duration: 1400 + Math.random() * 400, easing: 'cubic-bezier(.2,.6,.4,1)' },
+          { duration: 1400 + Math.random() * 400, easing: EASE_OUT },
         ),
       );
     });
     await Promise.all([...bounces, ...confetti]);
   },
 };
+
+const fadeIn = (el: Element) => play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT });
+const fadeOut = (el: Element) => play(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: EASE_OUT, fill: 'forwards' });
+
+/**
+ * Reduced motion: nothing travels, bounces or flies. Pieces still fade in and
+ * out at the same beats, so each step of a move stays legible.
+ */
+export const gentleMotion: Motion = {
+  place: (_ctx, el) => fadeIn(el),
+  push: () => Promise.resolve(),
+  slide: (_ctx, el) => fadeIn(el),
+  fall: (_ctx, ghost) => fadeOut(ghost),
+  score: async (_ctx, ghosts) => {
+    await Promise.all(ghosts.map(fadeOut));
+  },
+  win: () => Promise.resolve(),
+};
+
+const reduce = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+/** The motion set for the user's current preference. */
+export const currentMotion = (): Motion => (reduce?.matches ? gentleMotion : motion);

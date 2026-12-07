@@ -132,9 +132,33 @@ export function mountView(root: HTMLElement, game: GameController): void {
     },
   });
   const cursor = createBotCursor(boardEl, cells, game, PAW_CURSOR);
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const selectedKind: Record<Player, Kind> = { 0: 'pup', 1: 'pup' };
+  /** Bone rows live outside the re-rendered panel markup so an earned bone's pop isn't cut short. */
+  const bones: Record<Player, HTMLElement> = { 0: makeBones(), 1: makeBones() };
+  const lastOwned: Record<Player, number> = { 0: -1, 1: -1 };
+
+  function makeBones(): HTMLElement {
+    const row = document.createElement('div');
+    row.className = 'side-bones';
+    row.setAttribute('role', 'img');
+    row.innerHTML = Array.from({ length: 8 }, () => `<span>${BONE_SVG}</span>`).join('');
+    row.addEventListener('animationend', (e) => (e.target as Element).classList.remove('new'));
+    return row;
+  }
+
+  function updateBones(p: Player, owned: number): void {
+    const row = bones[p];
+    // Pop only on a real gain: not the first render, an undo or a new game.
+    const gainedFrom = lastOwned[p] >= 0 && owned > lastOwned[p] ? lastOwned[p] : owned;
+    lastOwned[p] = owned;
+    row.setAttribute('aria-label', `${owned} of 8 dogs`);
+    [...row.children].forEach((bone, i) => {
+      bone.classList.toggle('on', i < owned);
+      if (i >= gainedFrom && i < owned) bone.classList.add('new');
+      else if (i >= owned) bone.classList.remove('new');
+    });
+  }
   let hoveredLine: Line | null = null;
 
   // ---- Tabletop mode: phone flat on the table, one player at each end.
@@ -184,7 +208,7 @@ export function mountView(root: HTMLElement, game: GameController): void {
   function sync(): void {
     const h = game.history;
     const extendsQueue = h.length > queuedHistory.length && queuedHistory.every((snap, i) => h[i] === snap);
-    if (extendsQueue && !reducedMotion.matches) {
+    if (extendsQueue) {
       for (let i = queuedHistory.length; i < h.length; i++) {
         const before = h[i - 1]!;
         const after = h[i]!;
@@ -209,7 +233,7 @@ export function mountView(root: HTMLElement, game: GameController): void {
       return;
     }
     if (!sameHistory(h, queuedHistory)) {
-      // Undo / new game / reduced motion: jump straight to the latest state.
+      // Undo / new game: jump straight to the latest state.
       animator.cancel();
       queueGen++;
       chain = Promise.resolve();
@@ -328,10 +352,11 @@ export function mountView(root: HTMLElement, game: GameController): void {
         <span class="side-status">${sideStatus(s, p, isTurn, thinking)}</span>
       </div>
       <div class="side-picks"></div>
-      <div class="side-bones" role="img" aria-label="${owned} of 8 dogs">
-        ${Array.from({ length: 8 }, (_, i) => `<span class="${i < owned ? 'on' : ''}">${BONE_SVG}</span>`).join('')}
-      </div>
+      <div class="side-bones-slot"></div>
       <div class="side-choices"></div>`;
+
+    el.querySelector('.side-bones-slot')!.replaceWith(bones[p]);
+    updateBones(p, owned);
 
     const picks = el.querySelector('.side-picks')!;
     const kind = effectiveKind(s, p);
@@ -378,6 +403,7 @@ export function mountView(root: HTMLElement, game: GameController): void {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = line.map(coordName).join('–');
+      b.style.setProperty('--i', String(option));
       b.addEventListener('mouseenter', () => setHover(line));
       b.addEventListener('focus', () => setHover(line));
       b.addEventListener('mouseleave', () => setHover(null));

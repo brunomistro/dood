@@ -1,6 +1,6 @@
 import { CELLS, type Cell, type GameEvent, type Player } from '../engine';
 import type { FxContext } from './fx';
-import { motion } from './motion';
+import { currentMotion } from './motion';
 import { pieceElement } from './theme';
 
 export interface AnimatorHooks {
@@ -35,6 +35,7 @@ export class Animator {
     const gen = this.generation;
     const live = () => gen === this.generation;
     const { ctx, hooks } = this;
+    const motion = currentMotion();
     const board = before.slice();
     const pieceAt = (i: number) => ctx.cell(i).querySelector<HTMLElement>('.piece');
 

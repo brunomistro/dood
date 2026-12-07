@@ -14,6 +14,8 @@
   --accent: #e76f51;
   --p0: #e9a93c;
   --p1: #6b4430;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --font: ui-rounded, 'SF Pro Rounded', 'Varela Round', 'Nunito', 'Segoe UI', system-ui, sans-serif;
   color-scheme: light;
 }
@@ -68,7 +70,7 @@ button, select { font: inherit; color: inherit; }
   padding: 6px 14px;
   cursor: pointer;
   box-shadow: 0 3px 0 var(--line);
-  transition: transform 0.12s, box-shadow 0.12s;
+  transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
 }
 .nav button:active, .choices button:active, .side-choices button:active, .table-menu button:active {
   transform: translateY(3px);
@@ -193,7 +195,7 @@ button, select { font: inherit; color: inherit; }
   background: var(--card);
   border: 3px solid var(--line);
   border-radius: 18px;
-  transition: border-color 0.3s;
+  transition: border-color 200ms ease;
 }
 .side.active { border-color: var(--hi); }
 .side-who { grid-area: who; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
@@ -221,17 +223,30 @@ button, select { font: inherit; color: inherit; }
   border-radius: 16px;
   padding: 4px 10px 4px 4px;
   cursor: pointer;
+  transition: transform 120ms var(--ease-out);
 }
+.pick:not(:disabled):active { transform: scale(0.96); }
 .pick:disabled { opacity: 0.4; cursor: default; }
 .pick[aria-pressed='true'] { border-style: solid; border-color: var(--hi); background: color-mix(in srgb, var(--hi) 25%, transparent); }
 .pick .piece { flex-shrink: 0; }
 .pick .piece.dog { width: 38px; height: 38px; }
 .pick .piece.pup { width: 28px; height: 28px; margin: 5px; }
 .side-bones { grid-area: bones; display: flex; gap: 2px; }
-.side-bones svg { width: 18px; height: 9px; fill: var(--line); transition: fill 0.4s; }
+.side-bones svg { width: 18px; height: 9px; fill: var(--line); }
 .side-bones .on svg { fill: var(--hi); }
+/* A bone just earned pops in as the scored pieces land in the panel. */
+.side-bones .new { animation: bone-pop 360ms var(--ease-out) both; }
 .side-choices { grid-area: choices; display: flex; flex-wrap: wrap; gap: 8px; }
 .side-choices:empty { display: none; }
+/* Line options arrive with a short stagger so the new decision reads as new. */
+.choices button, .side-choices button {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), box-shadow 120ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 50ms), calc(var(--i, 0) * 50ms), 0ms;
+}
+@starting-style {
+  .choices button, .side-choices button { opacity: 0; transform: translateY(6px); }
+}
+.choices button:active, .side-choices button:active { transition-delay: 0ms; }
 
 /* ---------- Scoresheet ---------- */
 .sheet { border-left: 3px dashed var(--line); padding-left: 20px; }
@@ -258,12 +273,12 @@ button, select { font: inherit; color: inherit; }
   z-index: 6;
   pointer-events: none;
   opacity: 0;
-  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s;
+  transition: transform 600ms var(--ease-in-out), opacity 200ms var(--ease-out);
 }
 .bot-cursor.visible { opacity: 1; }
 .bot-cursor-icon { display: block; transform-origin: 20px 22px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
 .bot-cursor:not(.tapping) .bot-cursor-icon { animation: pat 0.35s ease-in-out infinite alternate; }
-.bot-cursor.tapping .bot-cursor-icon { animation: tap 0.2s ease-in 0.45s both; }
+.bot-cursor.tapping .bot-cursor-icon { animation: tap 200ms var(--ease-out) 450ms both; }
 .paw { fill: var(--p1); stroke: #fff; stroke-width: 1.5; }
 .bot-cursor[data-player='0'] .paw { fill: var(--p0); }
 
@@ -275,6 +290,10 @@ button, select { font: inherit; color: inherit; }
 @keyframes pat {
   from { transform: rotate(-12deg) translateY(0); }
   to { transform: rotate(10deg) translateY(-4px); }
+}
+@keyframes bone-pop {
+  from { transform: scale(0.6) translateY(-40%); opacity: 0; }
+  60% { transform: scale(1.25); opacity: 1; }
 }
 @keyframes tap {
   50% { transform: scale(0.75); }
@@ -350,4 +369,9 @@ body:has(.tabletop) { overflow: hidden; }
   .bot-cursor { transition: opacity 0.25s; }
   .bot-cursor-icon, .bot-cursor:not(.tapping) .bot-cursor-icon, .bot-cursor.tapping .bot-cursor-icon { animation: none; }
   .cell.win .piece { animation: none; }
+  .side-bones .new { animation: fade 240ms var(--ease-out) both; }
+  @starting-style {
+    .choices button, .side-choices button { transform: none; }
+  }
 }
+@keyframes fade { from { opacity: 0; } }
