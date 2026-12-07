@@ -1,5 +1,7 @@
-import { CELLS, type Cell, type GameEvent, type Player } from '../../engine';
-import type { FxContext, Variant } from './variants/types';
+import { CELLS, type Cell, type GameEvent, type Player } from '../engine';
+import type { FxContext } from './fx';
+import { motion } from './motion';
+import { pieceElement } from './theme';
 
 export interface AnimatorHooks {
   /** Draw these pieces in the board cells (no highlights). */
@@ -19,7 +21,6 @@ export class Animator {
 
   constructor(
     private readonly ctx: FxContext,
-    private readonly variant: Variant,
     private readonly hooks: AnimatorHooks,
   ) {}
 
@@ -34,7 +35,6 @@ export class Animator {
     const gen = this.generation;
     const live = () => gen === this.generation;
     const { ctx, hooks } = this;
-    const motion = this.variant.motion;
     const board = before.slice();
     const pieceAt = (i: number) => ctx.cell(i).querySelector<HTMLElement>('.piece');
 
@@ -127,7 +127,7 @@ export class Animator {
     g.style.top = `${y - size / 2}px`;
     g.style.width = `${size}px`;
     g.style.height = `${size}px`;
-    g.append(this.variant.pieceElement(piece));
+    g.append(pieceElement(piece));
     this.ctx.fx.append(g);
     return g;
   }

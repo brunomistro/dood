@@ -1,14 +1,19 @@
-// PROTOTYPE helpers shared by the variant motion code.
-import type { FxContext } from './types';
+/** Geometry for board effects; all coordinates are relative to the board element. */
+export interface FxContext {
+  board: HTMLElement;
+  /** Overlay inside the board for ghosts, rings and confetti. Pointer-events: none. */
+  fx: HTMLElement;
+  cell(index: number): HTMLElement;
+  center(index: number): { x: number; y: number };
+  cellSize(): number;
+}
 
 /** Run a Web Animation and resolve when it finishes (rejects if cancelled). */
 export function play(el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Promise<void> {
   return el.animate(keyframes, { fill: 'none', ...options }).finished.then(() => undefined);
 }
 
-export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-/** Create an absolutely positioned element in the fx layer centred on a board point. */
+/** Create an absolutely positioned element in the fx layer, centred on a board point. */
 export function spawn(ctx: FxContext, className: string, x: number, y: number, size: number): HTMLElement {
   const el = document.createElement('div');
   el.className = `fx-item ${className}`;
