@@ -1,0 +1,60 @@
+/* PROTOTYPE base: shared board skeleton for the game-look variants. Look and feel live in variants/*.css. */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { overflow-x: hidden; }
+button, select { font: inherit; }
+
+/* Board skeleton every variant builds on */
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  aspect-ratio: 1;
+  width: 100%;
+}
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  color: inherit;
+}
+.piece {
+  position: relative;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Effects layer */
+.fx { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.fx-item { position: absolute; display: grid; place-items: center; }
+.ghost .piece { pointer-events: none; }
+
+/* Bot cursor (variants provide the icon) */
+.bot-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s;
+}
+.bot-cursor.visible { opacity: 1; }
+.bot-cursor-icon { display: block; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+.bot-cursor.tapping .bot-cursor-icon { animation: cursor-tap 0.2s ease-in 0.45s both; }
+@keyframes cursor-tap {
+  50% { transform: scale(0.75); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bot-cursor { transition: opacity 0.25s; }
+  .bot-cursor-icon, .bot-cursor.tapping .bot-cursor-icon { animation: none !important; }
+  *, *::before, *::after { animation-iteration-count: 1 !important; }
+}
