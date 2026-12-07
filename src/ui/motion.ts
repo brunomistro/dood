@@ -25,6 +25,22 @@ export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 export const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
 /** easeOutBack: a small overshoot, kept for the "boop" itself. */
 export const EASE_OUT_BACK = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+/** Gravity only: a piece already in the air dropping away. Never for UI entering or responding. */
+const GRAVITY = 'cubic-bezier(0.55, 0, 1, 0.45)';
+
+/*
+ * Multi-step paths (drop, hop, arc) put their easing on each keyframe and run the
+ * whole timeline linearly. One curve across the whole timeline would bunch the
+ * early keyframes into the first few frames: under EASE_OUT a 320ms drop lands
+ * at 47ms and then drifts for 240ms.
+ */
+
+/** Up and back down: decelerate into the apex, then settle. */
+const hopFrames = (peak: string): Keyframe[] => [
+  { transform: 'none', easing: EASE_OUT },
+  { transform: peak, easing: EASE_IN_OUT },
+  { transform: 'none' },
+];
 
 /** Playful, bouncy motion: pieces drop in with a squash, hop when nudged, leap home when scored. */
 export const motion: Motion = {
@@ -33,12 +49,15 @@ export const motion: Motion = {
       play(
         el,
         [
-          { transform: 'translateY(-70%) scale(0.9, 1.1)', opacity: 0 },
-          { transform: 'translateY(0) scale(1.18, 0.78)', opacity: 1, offset: 0.55 },
-          { transform: 'translateY(-8%) scale(0.94, 1.06)', offset: 0.78 },
+          // Straight down at a steady speed, so it moves from the first frame and lands with a thump...
+          { transform: 'translateY(-70%) scale(0.9, 1.1)', opacity: 0, easing: 'linear' },
+          // ...squashes on impact and springs up...
+          { transform: 'translateY(0) scale(1.18, 0.78)', opacity: 1, offset: 0.4, easing: EASE_OUT },
+          // ...then settles.
+          { transform: 'translateY(-8%) scale(0.94, 1.06)', offset: 0.7, easing: EASE_IN_OUT },
           { transform: 'none' },
         ],
-        { duration: 320, easing: EASE_OUT },
+        { duration: 320 },
       ),
     ),
 
@@ -91,11 +110,13 @@ export const motion: Motion = {
     return play(
       ghost,
       [
-        { transform: 'none', opacity: 1 },
-        { transform: `translate(${dc * s * 0.9}px, ${dr * s * 0.9 - s * 0.5}px) rotate(${dc * 25 || 20}deg)`, opacity: 1, offset: 0.35 },
+        // Shoved off the edge: moves on the same frame as the push, slowing into the top of its arc...
+        { transform: 'none', opacity: 1, easing: EASE_OUT },
+        { transform: `translate(${dc * s * 0.9}px, ${dr * s * 0.9 - s * 0.5}px) rotate(${dc * 25 || 20}deg)`, opacity: 1, offset: 0.35, easing: GRAVITY },
+        // ...then drops away, picking up speed.
         { transform: `translate(${dc * s * 1.6}px, ${dr * s + s * 2.2}px) rotate(${dc * 120 || 90}deg) scale(0.7)`, opacity: 0 },
       ],
-      { duration: 600, easing: EASE_IN_OUT },
+      { duration: 520 },
     );
   },
 
@@ -103,11 +124,7 @@ export const motion: Motion = {
     // A happy hop in place, then a leaping arc home to the owner's panel.
     await Promise.all(
       ghosts.map((g, i) =>
-        play(g, [{ transform: 'none' }, { transform: 'translateY(-30%) scale(1.15)' }, { transform: 'none' }], {
-          duration: 280,
-          delay: i * 60,
-          easing: EASE_OUT,
-        }),
+        play(g, hopFrames('translateY(-30%) scale(1.15)'), { duration: 280, delay: i * 60 }),
       ),
     );
     await Promise.all(
@@ -117,11 +134,12 @@ export const motion: Motion = {
         return play(
           g,
           [
-            { transform: 'none', opacity: 1 },
-            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 80}px) rotate(180deg) scale(0.9)`, opacity: 1, offset: 0.5 },
+            // A leap: quick take-off, hangs at the top, drops into the panel.
+            { transform: 'none', opacity: 1, easing: EASE_OUT },
+            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 80}px) rotate(180deg) scale(0.9)`, opacity: 1, offset: 0.5, easing: GRAVITY },
             { transform: `translate(${dx}px, ${dy}px) rotate(360deg) scale(0.4)`, opacity: 0 },
           ],
-          { duration: 560, delay: i * 60, easing: EASE_IN_OUT, fill: 'forwards' },
+          { duration: 560, delay: i * 60, fill: 'forwards' },
         );
       }),
     );
@@ -132,12 +150,7 @@ export const motion: Motion = {
     const bounces = cells.map((c, i) => {
       const piece = ctx.cell(c).querySelector('.piece');
       return piece
-        ? play(piece, [{ transform: 'none' }, { transform: 'translateY(-30%) scale(1.1)' }, { transform: 'none' }], {
-            duration: 380,
-            delay: i * 90,
-            iterations: 3,
-            easing: EASE_IN_OUT,
-          })
+        ? play(piece, hopFrames('translateY(-30%) scale(1.1)'), { duration: 380, delay: i * 90, iterations: 3 })
         : Promise.resolve();
     });
     const { x, y } = ctx.center(cells[1] ?? cells[0] ?? 14);
