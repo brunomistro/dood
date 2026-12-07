@@ -1,5 +1,6 @@
 import {
   CELLS,
+  SIZE,
   coordName,
   type Action,
   type Cell,
@@ -25,41 +26,89 @@ const MODES: [Mode, string][] = [
 const TABLETOP_KEY = 'dood.tabletop';
 const name = (p: Player) => PLAYER_NAMES[p];
 
+/** The raised pill shared by every text button and the mode select. */
+const PILL =
+  'cursor-pointer rounded-full border-2 border-line bg-card p-[6px_14px] font-bold shadow-[0_3px_0_var(--color-line)]';
+const PRESS = 'active:[transform:translateY(3px)] active:shadow-[0_0_0_var(--color-line)]';
+const PRESS_TRANSITION = '[transition:transform_120ms_var(--ease-out),box-shadow_120ms_var(--ease-out)]';
+
+const NAV_CONTROL = `${PILL} ${PRESS_TRANSITION} max-phone:p-[6px_10px]`;
+const MODE_SELECT = `${NAV_CONTROL} *:bg-card *:px-0.5 *:pb-px`;
+const NAV_BUTTON = `${NAV_CONTROL} ${PRESS} disabled:cursor-default disabled:opacity-45`;
+const MENU_BUTTON = `${PILL} ${PRESS_TRANSITION} ${PRESS} size-10 p-0! text-[1.1rem] disabled:cursor-default disabled:opacity-45`;
+/*
+ * Line options arrive with a short stagger so the new decision reads as new. The entrance
+ * moves `translate` and the press moves `transform`, so the stagger never delays a press.
+ */
+const CHOICE_BUTTON = `${PILL} ${PRESS} [transition:opacity_200ms_var(--ease-out)_calc(var(--i,0)*50ms),translate_200ms_var(--ease-out)_calc(var(--i,0)*50ms),transform_120ms_var(--ease-out),box-shadow_120ms_var(--ease-out)] starting:opacity-0 motion-safe:starting:[translate:0_6px] tabletop:p-[4px_10px] tabletop:text-[0.85rem]`;
+
+/*
+ * One player's ledger row. In tabletop mode the two sit at opposite ends of the screen.
+ * The panel and its buttons can be set in vertical writing mode, so their padding uses the
+ * physical `p-[...]` shorthand: `px-*`/`py-*` are logical and would turn with the text.
+ */
+const SIDE =
+  "group/side grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3.5 gap-y-1.5 rounded-[18px] border-[3px] border-line bg-card p-[10px_14px] [grid-template-areas:'who_picks_bones'_'choices_choices_choices'] [transition:border-color_200ms_ease] data-active:border-hi " +
+  "max-phone:grid-cols-[minmax(0,1fr)_auto] max-phone:[grid-template-areas:'who_who'_'picks_bones'_'choices_choices'] " +
+  "tabletop:grid-cols-[minmax(0,1fr)_auto] tabletop:[grid-template-areas:'who_who'_'picks_bones'_'choices_choices'] tabletop-side:max-h-full tabletop-side:[writing-mode:vertical-rl]";
+/* The far player reads their panel upside down from our side, i.e. right way up from theirs. */
+const SIDE_1 = `${SIDE} [grid-area:side1] [--swatch:#6b4430] tabletop:rotate-180 tabletop-side:rotate-none`;
+const SIDE_0 = `${SIDE} [grid-area:side0] [--swatch:#f2c46d] tabletop-side:rotate-180`;
+
+const CELL =
+  "relative grid aspect-square place-items-center rounded-[10px] shadow-[inset_0_-4px_0_rgba(0,0,0,0.08)] max-phone:rounded-lg " +
+  "data-clickable:cursor-pointer data-clickable:hover:bg-[color-mix(in_srgb,var(--color-grass)_70%,#fff)] " +
+  "data-last-placed:after:absolute data-last-placed:after:inset-[12%] data-last-placed:after:-z-1 data-last-placed:after:rounded-full data-last-placed:after:bg-[rgba(0,0,0,0.12)] data-last-placed:after:content-[''] " +
+  'data-option:shadow-[inset_0_0_0_4px_var(--color-hi)] data-hover-line:bg-hi! data-win:bg-hi!';
+
+/** A bone just earned pops in as the scored pieces land in the panel. */
+const BONE = 'group motion-safe:data-new:animate-bone-pop motion-reduce:data-new:animate-fade';
+
+const PICK =
+  'flex cursor-pointer items-center gap-1 rounded-2xl border-2 border-dashed border-line p-[4px_10px_4px_4px] [transition:transform_120ms_var(--ease-out)] enabled:active:[transform:scale(0.96)] disabled:cursor-default disabled:opacity-40 ' +
+  'aria-pressed:border-solid aria-pressed:border-hi aria-pressed:bg-[color-mix(in_srgb,var(--color-hi)_25%,transparent)] ' +
+  '[&_[data-piece]]:shrink-0 [&_[data-piece=dog]]:size-[38px] [&_[data-piece=pup]]:m-[5px] [&_[data-piece=pup]]:size-7';
+
+/* The figure's coordinate gutters are in rem so they grow with the text when zoomed. */
+const COORDS = 'grid gap-1 text-[0.85rem] font-extrabold text-muted max-phone:gap-[3px] max-phone:text-[0.75rem] tabletop:hidden';
+
 const TEMPLATE = `
-  <div class="shell">
-    <header class="mast">
-      <h1 class="logo">dood<span>!</span></h1>
-      <nav class="nav" aria-label="Game">
-        <label class="nav-mode">vs <select data-slot="mode"></select></label>
-        <button type="button" data-slot="new-game">New game</button>
-        <button type="button" data-slot="undo">Undo</button>
-        <button type="button" class="tabletop-toggle" data-slot="tabletop" aria-pressed="false"
+  <div class="mx-auto max-w-[1100px] px-4 pt-3.5 pb-12 max-phone:pt-2.5 max-phone:pb-10 tabletop:flex tabletop:h-dvh tabletop:max-w-none tabletop:flex-col tabletop:px-3 tabletop:py-2">
+    <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b-[3px] border-dashed border-line pb-2.5 tabletop:hidden">
+      <h1 class="-rotate-3 text-[2rem] font-black tracking-[-0.02em] text-accent max-phone:text-[1.7rem]">dood<span class="text-p0">!</span></h1>
+      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Game">
+        <label class="flex items-center gap-1.5 font-bold text-muted">vs <select class="${MODE_SELECT}" data-slot="mode"></select></label>
+        <button type="button" class="${NAV_BUTTON}" data-slot="new-game">New game</button>
+        <button type="button" class="${NAV_BUTTON}" data-slot="undo">Undo</button>
+        <button type="button" class="${NAV_BUTTON} aria-pressed:border-hi" data-slot="tabletop" aria-pressed="false"
           title="Lay the screen flat between two players">Tabletop</button>
       </nav>
     </header>
-    <main class="main">
-      <div class="play">
-        <h2 class="headline" data-slot="status" role="status" aria-live="polite"></h2>
-        <div class="choices" data-slot="choices"></div>
-        <section class="side" data-slot="side-1"></section>
-        <div class="figure-slot">
-          <div class="figure">
-            <div class="cols" aria-hidden="true">${'ABCDEF'.split('').map((c) => `<span>${c}</span>`).join('')}</div>
-            <div class="rows" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map((r) => `<span>${r}</span>`).join('')}</div>
-            <div class="fence"><div class="board" data-slot="board"></div></div>
+    <main class="mt-[18px] grid grid-cols-[minmax(0,1fr)_280px] gap-10 max-wide:grid-cols-[1fr] max-wide:gap-5 tabletop:m-0 tabletop:block tabletop:min-h-0 tabletop:flex-1">
+      <div class="grid max-w-[600px] content-start gap-2.5 [grid-template-areas:'head'_'choices'_'figure'_'side0'_'side1'] wide:min-h-[calc(100dvh-150px)] wide:grid-rows-[auto_auto_minmax(340px,1fr)_auto_auto] wide:content-stretch max-wide:max-w-none tabletop:mx-auto tabletop:h-full tabletop:max-w-[760px] tabletop:grid-rows-[auto_minmax(0,1fr)_auto_auto] tabletop:gap-2 tabletop:[grid-template-areas:'side1'_'figure'_'menu'_'side0'] tabletop-side:max-w-none tabletop-side:grid-cols-[auto_minmax(0,1fr)_auto_auto] tabletop-side:grid-rows-[100%] tabletop-side:items-center tabletop-side:[grid-template-areas:'side1_figure_menu_side0']">
+        <h2 class="max-w-[26ch] text-[clamp(1.35rem,3.4vw,2.1rem)] leading-[1.15] font-extrabold text-balance [grid-area:head] tabletop:hidden" data-slot="status" role="status" aria-live="polite"></h2>
+        <div class="flex flex-wrap gap-2 [grid-area:choices] empty:hidden tabletop:hidden" data-slot="choices"></div>
+        <section class="${SIDE_1}" data-slot="side-1"></section>
+        <div class="min-h-0 min-w-0 [grid-area:figure] wide:[container-type:size] tabletop:grid tabletop:place-items-center tabletop:self-stretch tabletop:justify-self-stretch tabletop:[container-type:size]">
+          <div class="mt-1.5 grid w-full grid-cols-[var(--gutter-x)_minmax(0,1fr)] grid-rows-[var(--gutter-y)_auto] [--gutter-x:1.25rem] [--gutter-y:1.4rem] wide:w-[calc(min(100cqw-var(--gutter-x),100cqh-var(--gutter-y)-14px)+var(--gutter-x))] max-phone:[--gutter-x:0.9rem] max-phone:[--gutter-y:1.15rem] tabletop:m-0 tabletop:block tabletop:w-[min(100cqw,calc(100cqh-8px))]">
+            <div class="${COORDS} col-start-2 grid-cols-6 px-[18px] text-center max-phone:px-3" aria-hidden="true">${'ABCDEF'.split('').map((c) => `<span>${c}</span>`).join('')}</div>
+            <div class="${COORDS} row-start-2 grid-rows-6 items-center py-[18px] max-phone:py-3" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map((r) => `<span>${r}</span>`).join('')}</div>
+            <div class="col-start-2 row-start-2 rounded-3xl p-3 shadow-[inset_0_0_0_4px_var(--color-fence-dark),0_8px_0_var(--color-fence-dark)] [background:repeating-linear-gradient(90deg,var(--color-fence)_0_14px,var(--color-fence-dark)_14px_16px)] max-phone:rounded-[18px] max-phone:p-2">
+              <div class="relative grid aspect-square w-full grid-cols-6 gap-1 rounded-[14px] bg-grass-dark p-1.5 max-phone:gap-[3px] max-phone:rounded-xl max-phone:p-1" data-slot="board"></div>
+            </div>
           </div>
         </div>
-        <div class="table-menu" aria-label="Tabletop controls">
-          <button type="button" data-slot="tt-undo" aria-label="Undo">↶</button>
-          <button type="button" data-slot="tt-new" aria-label="New game">⟳</button>
-          <button type="button" data-slot="tt-exit" aria-label="Leave tabletop mode">✕</button>
+        <div class="hidden justify-center gap-3.5 [grid-area:menu] tabletop:flex tabletop-side:flex-col" aria-label="Tabletop controls">
+          <button type="button" class="${MENU_BUTTON}" data-slot="tt-undo" aria-label="Undo">↶</button>
+          <button type="button" class="${MENU_BUTTON}" data-slot="tt-new" aria-label="New game">⟳</button>
+          <button type="button" class="${MENU_BUTTON}" data-slot="tt-exit" aria-label="Leave tabletop mode">✕</button>
         </div>
-        <section class="side" data-slot="side-0"></section>
+        <section class="${SIDE_0}" data-slot="side-0"></section>
       </div>
-      <aside class="sheet">
+      <aside class="border-l-[3px] border-dashed border-line pl-5 max-wide:border-t-[3px] max-wide:border-l-0 max-wide:pt-2 max-wide:pl-0 tabletop:hidden">
         <details data-slot="sheet">
-          <summary>Scoresheet</summary>
-          <ol data-slot="log"></ol>
+          <summary class="cursor-pointer pt-1 pb-2 text-[1.05rem] font-black">Scoresheet</summary>
+          <ol class="max-h-[72vh] list-decimal overflow-auto pl-[1.7em] text-[0.92rem] empty:before:-ml-[1.7em] empty:before:block empty:before:text-muted empty:before:content-['No_moves_yet.'] max-wide:max-h-[40vh]" data-slot="log"></ol>
         </details>
       </aside>
     </main>
@@ -102,7 +151,8 @@ export function mountView(root: HTMLElement, game: GameController): void {
   for (let i = 0; i < CELLS; i++) {
     const cell = document.createElement('button');
     cell.type = 'button';
-    cell.className = 'cell';
+    const shade = (Math.floor(i / SIZE) + (i % SIZE)) % 2 ? 'bg-grass-2' : 'bg-grass';
+    cell.className = `${CELL} ${shade}`;
     cell.addEventListener('click', () => onCellClick(i));
     cell.addEventListener('mouseenter', () => onCellHover(i));
     cell.addEventListener('mouseleave', () => setHover(null));
@@ -110,7 +160,7 @@ export function mountView(root: HTMLElement, game: GameController): void {
     cells.push(cell);
   }
   const fx = document.createElement('div');
-  fx.className = 'fx';
+  fx.className = 'pointer-events-none absolute inset-0 z-[4]';
   fx.setAttribute('aria-hidden', 'true');
   boardEl.append(fx);
 
@@ -142,10 +192,10 @@ export function mountView(root: HTMLElement, game: GameController): void {
 
   function makeBones(): HTMLElement {
     const row = document.createElement('div');
-    row.className = 'side-bones';
+    row.className = 'flex gap-0.5 [grid-area:bones] max-tiny:grid max-tiny:grid-cols-[repeat(4,auto)] max-tiny:gap-[3px]';
     row.setAttribute('role', 'img');
-    row.innerHTML = Array.from({ length: 8 }, () => `<span>${BONE_SVG}</span>`).join('');
-    row.addEventListener('animationend', (e) => (e.target as Element).classList.remove('new'));
+    row.innerHTML = Array.from({ length: 8 }, () => `<span class="${BONE}">${BONE_SVG}</span>`).join('');
+    row.addEventListener('animationend', (e) => delete (e.target as HTMLElement).dataset.new);
     return row;
   }
 
@@ -155,10 +205,10 @@ export function mountView(root: HTMLElement, game: GameController): void {
     const gainedFrom = lastOwned[p] >= 0 && owned > lastOwned[p] ? lastOwned[p] : owned;
     lastOwned[p] = owned;
     row.setAttribute('aria-label', `${owned} of 8 dogs`);
-    [...row.children].forEach((bone, i) => {
-      bone.classList.toggle('on', i < owned);
-      if (i >= gainedFrom && i < owned) bone.classList.add('new');
-      else if (i >= owned) bone.classList.remove('new');
+    ([...row.children] as HTMLElement[]).forEach((bone, i) => {
+      bone.toggleAttribute('data-on', i < owned);
+      if (i >= gainedFrom && i < owned) bone.dataset.new = '';
+      else if (i >= owned) delete bone.dataset.new;
     });
   }
   let hoveredLine: Line | null = null;
@@ -295,7 +345,11 @@ export function mountView(root: HTMLElement, game: GameController): void {
   }
 
   function clearDecor(): void {
-    for (const cell of cells) cell.classList.remove('last-placed', 'win', 'option', 'hover-line', 'clickable');
+    for (const cell of cells) {
+      for (const state of ['data-last-placed', 'data-win', 'data-option', 'data-hover-line', 'data-clickable']) {
+        cell.removeAttribute(state);
+      }
+    }
   }
 
   function renderAll(): void {
@@ -321,11 +375,11 @@ export function mountView(root: HTMLElement, game: GameController): void {
       );
       const canAct = humanCanAct();
       cells.forEach((cell, i) => {
-        cell.classList.toggle('last-placed', placed?.type === 'placed' && placed.index === i);
-        cell.classList.toggle('win', winCells.includes(i));
-        cell.classList.toggle('option', optionCells.has(i));
-        cell.classList.toggle('hover-line', !!hoveredLine?.includes(i));
-        cell.classList.toggle('clickable', canAct && ((phase.type === 'place' && !s.board[i]) || optionCells.has(i)));
+        cell.toggleAttribute('data-last-placed', placed?.type === 'placed' && placed.index === i);
+        cell.toggleAttribute('data-win', winCells.includes(i));
+        cell.toggleAttribute('data-option', optionCells.has(i));
+        cell.toggleAttribute('data-hover-line', !!hoveredLine?.includes(i));
+        cell.toggleAttribute('data-clickable', canAct && ((phase.type === 'place' && !s.board[i]) || optionCells.has(i)));
       });
     }
 
@@ -346,26 +400,26 @@ export function mountView(root: HTMLElement, game: GameController): void {
     const owned = s.supply[p].dog + dogsOnBoard;
 
     const el = sides[p];
-    el.dataset.player = String(p);
-    el.classList.toggle('active', isTurn);
+    el.toggleAttribute('data-active', isTurn);
+    // While choosing a line the pick buttons are moot, so they hide to give their room to the board.
     el.innerHTML = `
-      <div class="side-who">
-        <span class="side-name">${name(p)}</span>${isBot ? '<small>bot</small>' : ''}
-        <span class="side-status">${sideStatus(s, p, isTurn, thinking)}</span>
+      <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 [grid-area:who] before:size-3 before:self-center before:rounded-full before:bg-(--swatch) before:content-['']">
+        <span class="text-[1.15rem] font-black">${name(p)}</span>${isBot ? '<small class="font-bold text-muted [font-size:smaller]">bot</small>' : ''}
+        <span class="text-[0.95rem] font-extrabold text-accent empty:hidden tabletop:text-[1.05rem]">${sideStatus(s, p, isTurn, thinking)}</span>
       </div>
-      <div class="side-picks"></div>
-      <div class="side-bones-slot"></div>
-      <div class="side-choices"></div>`;
+      <div class="flex gap-2 [grid-area:picks] group-has-[[data-slot=side-choices]:not(:empty)]/side:hidden" data-slot="side-picks"></div>
+      <div data-slot="side-bones"></div>
+      <div class="flex flex-wrap gap-2 [grid-area:choices] empty:hidden tabletop:gap-1.5" data-slot="side-choices"></div>`;
 
-    el.querySelector('.side-bones-slot')!.replaceWith(bones[p]);
+    el.querySelector('[data-slot="side-bones"]')!.replaceWith(bones[p]);
     updateBones(p, owned);
 
-    const picks = el.querySelector('.side-picks')!;
+    const picks = el.querySelector('[data-slot="side-picks"]')!;
     const kind = effectiveKind(s, p);
     for (const k of ['pup', 'dog'] as const) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'pick';
+      b.className = PICK;
       b.disabled = !canPick || s.supply[p][k] === 0;
       b.setAttribute('aria-pressed', String(canPick && kind === k));
       b.setAttribute('aria-label', `Place a ${k}: ${s.supply[p][k]} left`);
@@ -400,10 +454,11 @@ export function mountView(root: HTMLElement, game: GameController): void {
     choicesEl.replaceChildren();
     if (s.phase.type !== 'chooseLine' || !humanCanAct()) return;
     // In tabletop mode the options appear in the chooser's own panel, facing them.
-    const target = tabletop ? sides[s.current].querySelector<HTMLElement>('.side-choices')! : choicesEl;
+    const target = tabletop ? sides[s.current].querySelector<HTMLElement>('[data-slot="side-choices"]')! : choicesEl;
     s.phase.options.forEach((line, option) => {
       const b = document.createElement('button');
       b.type = 'button';
+      b.className = CHOICE_BUTTON;
       b.textContent = line.map(coordName).join('–');
       b.style.setProperty('--i', String(option));
       b.addEventListener('mouseenter', () => setHover(line));
@@ -429,9 +484,11 @@ export function mountView(root: HTMLElement, game: GameController): void {
     logEl.replaceChildren(
       ...moves.map((m) => {
         const li = document.createElement('li');
+        li.className = 'mb-[7px]';
         li.textContent = m.head;
         if (m.notes.length) {
           const small = document.createElement('small');
+          small.className = 'block text-muted [font-size:smaller]';
           small.textContent = m.notes.join(' ');
           li.append(small);
         }
@@ -444,7 +501,7 @@ export function mountView(root: HTMLElement, game: GameController): void {
 
   function setHover(line: Line | null): void {
     hoveredLine = line;
-    cells.forEach((cell, i) => cell.classList.toggle('hover-line', !!line?.includes(i)));
+    cells.forEach((cell, i) => cell.toggleAttribute('data-hover-line', !!line?.includes(i)));
   }
 
   game.onChange(sync);

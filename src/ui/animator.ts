@@ -37,7 +37,7 @@ export class Animator {
     const { ctx, hooks } = this;
     const motion = currentMotion();
     const board = before.slice();
-    const pieceAt = (i: number) => ctx.cell(i).querySelector<HTMLElement>('.piece');
+    const pieceAt = (i: number) => ctx.cell(i).querySelector<HTMLElement>('[data-piece]');
 
     const step = async (p: Promise<unknown>) => {
       try {
@@ -123,7 +123,7 @@ export class Animator {
     const size = this.ctx.cellSize();
     const { x, y } = this.ctx.center(index);
     const g = document.createElement('div');
-    g.className = 'fx-item ghost';
+    g.className = 'absolute grid place-items-center';
     g.style.left = `${x - size / 2}px`;
     g.style.top = `${y - size / 2}px`;
     g.style.width = `${size}px`;
