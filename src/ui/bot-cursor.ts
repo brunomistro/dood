@@ -18,7 +18,8 @@ export function createBotCursor(
   const TIP_X = spec.tipX;
   const TIP_Y = spec.tipY;
   const el = document.createElement('div');
-  el.className = 'bot-cursor';
+  el.className =
+    'group pointer-events-none absolute top-0 left-0 z-[6] opacity-0 [transition:transform_600ms_var(--ease-in-out),opacity_200ms_var(--ease-out)] data-visible:opacity-100 motion-reduce:[transition:opacity_0.25s]';
   el.setAttribute('aria-hidden', 'true');
   el.innerHTML = spec.svg;
   boardEl.append(el);
@@ -83,7 +84,8 @@ export function createBotCursor(
         visible = false;
         hiddenAt = performance.now();
         stopWandering();
-        el.classList.remove('visible', 'tapping');
+        delete el.dataset.visible;
+        delete el.dataset.tapping;
       }
       return;
     }
@@ -92,17 +94,17 @@ export function createBotCursor(
       visible = true;
       // A follow-up choice in the same turn continues from where the cursor is.
       if (performance.now() - hiddenAt > 400) enter();
-      el.classList.add('visible');
+      el.dataset.visible = '';
       if (!reducedMotion.matches) {
         wander();
         wanderTimer = window.setInterval(wander, WANDER_EVERY_MS);
       }
     }
 
-    if (game.botTarget !== null && !el.classList.contains('tapping')) {
+    if (game.botTarget !== null && el.dataset.tapping === undefined) {
       stopWandering();
       moveToCell(game.botTarget, false);
-      el.classList.add('tapping');
+      el.dataset.tapping = '';
     }
   }
 

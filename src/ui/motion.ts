@@ -20,7 +20,7 @@ export interface Motion {
   win(ctx: FxContext, cells: readonly number[], winner: Player): Promise<void>;
 }
 
-/** Easing tokens, mirrored as --ease-* in style.css. */
+/** Easing tokens, mirrored as --ease-* in style.css's theme. */
 export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 export const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
 /** easeOutBack: a small overshoot, kept for the "boop" itself. */
@@ -34,6 +34,8 @@ const GRAVITY = 'cubic-bezier(0.55, 0, 1, 0.45)';
  * early keyframes into the first few frames: under EASE_OUT a 320ms drop lands
  * at 47ms and then drifts for 240ms.
  */
+
+const CONFETTI = ['rounded-[3px] bg-[#e76f51]', 'rounded-[3px] bg-[#ffd166]', 'rounded-[3px] bg-[#2a9d8f]', 'rounded-full bg-[#f4a261]'];
 
 /** Up and back down: decelerate into the apex, then settle. */
 const hopFrames = (peak: string): Keyframe[] => [
@@ -64,9 +66,9 @@ export const motion: Motion = {
   push: async (ctx, origin) => {
     const { x, y } = ctx.center(origin);
     const size = ctx.cellSize();
-    const ring = spawn(ctx, 'fx-boing', x, y, size);
+    const ring = spawn(ctx, 'rounded-full border-4 border-[rgba(255,255,255,0.85)]', x, y, size);
     const puffs = [0, 1, 2, 3, 4, 5].map((i) => {
-      const p = spawn(ctx, 'fx-puff', x, y, size * 0.22);
+      const p = spawn(ctx, 'rounded-full bg-[rgba(255,255,255,0.8)]', x, y, size * 0.22);
       const a = (i / 6) * Math.PI * 2 + 0.4;
       return removeAfter(
         p,
@@ -148,14 +150,14 @@ export const motion: Motion = {
   win: async (ctx, cells) => {
     const size = ctx.cellSize();
     const bounces = cells.map((c, i) => {
-      const piece = ctx.cell(c).querySelector('.piece');
+      const piece = ctx.cell(c).querySelector('[data-piece]');
       return piece
         ? play(piece, hopFrames('translateY(-30%) scale(1.1)'), { duration: 380, delay: i * 90, iterations: 3 })
         : Promise.resolve();
     });
     const { x, y } = ctx.center(cells[1] ?? cells[0] ?? 14);
     const confetti = Array.from({ length: 28 }, (_, i) => {
-      const bit = spawn(ctx, `fx-confetti c${i % 4}`, x, y, size * 0.18);
+      const bit = spawn(ctx, CONFETTI[i % CONFETTI.length]!, x, y, size * 0.18);
       const a = Math.random() * Math.PI * 2;
       const d = size * (1.5 + Math.random() * 2);
       return removeAfter(

@@ -40,3 +40,25 @@ You win immediately when, after the nudges:
 
 If one nudge lines up three dogs for both players, the player who moved wins.
 If your nudge lines up three of your opponent's dogs (and not yours), they win.
+
+## Playing on screen
+
+**Biscuit** (golden) moves first and **Cocoa** (brown) second. A new visit starts
+against the normal bot, with you as Biscuit.
+
+- **Place:** choose pup or dog in your panel, then tap an empty cell.
+- **Choose a line:** when lines overlap, tap one of the line buttons, or a cell
+  that belongs to only one of the lines.
+- **Bring one home:** under the full yard rule, tap one of your highlighted
+  pieces.
+- **Bones** in a player's panel count the dogs they own, out of 8.
+- **vs** picks your opponent: a friend, or an easy, normal or hard bot. Changing
+  it starts a new game.
+- **Undo** returns to your last decision. Against the bot, that also takes back
+  its reply.
+- **Scoresheet** lists every move, naming cells by column (A–F) and row (1–6).
+- **Tabletop** is for a screen lying flat between two players: each gets a panel
+  facing them, with undo, new game and exit buttons by the board. The screen is
+  kept awake where the browser allows it, and the setting is remembered.
+
+A game is not saved: reloading the page starts a new one.

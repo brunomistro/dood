@@ -16,7 +16,7 @@ export function play(el: Element, keyframes: Keyframe[], options: KeyframeAnimat
 /** Create an absolutely positioned element in the fx layer, centred on a board point. */
 export function spawn(ctx: FxContext, className: string, x: number, y: number, size: number): HTMLElement {
   const el = document.createElement('div');
-  el.className = `fx-item ${className}`;
+  el.className = `absolute grid place-items-center ${className}`;
   el.style.left = `${x - size / 2}px`;
   el.style.top = `${y - size / 2}px`;
   el.style.width = `${size}px`;
