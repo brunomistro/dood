@@ -1,9 +1,7 @@
 import { SIZE } from '../engine';
 import type { GameController } from './controller';
+import type { CursorSpec } from './theme';
 
-/** Where the arrow's tip sits inside the 34px icon, so the tip lands on the target point. */
-const TIP_X = 4;
-const TIP_Y = 3;
 const WANDER_EVERY_MS = 700;
 
 /**
@@ -11,14 +9,18 @@ const WANDER_EVERY_MS = 700;
  * "thinking", wobbles and wanders over the board, then glides to the chosen
  * cell and taps it just before the move lands.
  */
-export function createBotCursor(boardEl: HTMLElement, cells: readonly HTMLElement[], game: GameController) {
+export function createBotCursor(
+  boardEl: HTMLElement,
+  cells: readonly HTMLElement[],
+  game: GameController,
+  spec: CursorSpec,
+) {
+  const TIP_X = spec.tipX;
+  const TIP_Y = spec.tipY;
   const el = document.createElement('div');
   el.className = 'bot-cursor';
   el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `
-    <svg class="bot-cursor-icon" viewBox="0 0 24 24" width="34" height="34">
-      <path d="M3 2 L3 19 L7.5 14.8 L10.6 21.5 L13.6 20.1 L10.6 13.6 L16.8 13.6 Z" />
-    </svg>`;
+  el.innerHTML = spec.svg;
   boardEl.append(el);
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -104,5 +106,10 @@ export function createBotCursor(boardEl: HTMLElement, cells: readonly HTMLElemen
     }
   }
 
-  return { update };
+  function dispose(): void {
+    stopWandering();
+    el.remove();
+  }
+
+  return { update, dispose };
 }
